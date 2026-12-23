@@ -1,0 +1,52 @@
+<?xml version="1.0"?>
+<routes xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Webapi:etc/webapi.xsd">
+    <route url="/V1/vestiq/products/:productId/eligibility" method="GET">
+        <service class="Vestiq\FashionAI\Api\EligibilityManagementInterface" method="getEligibility"/>
+        <resources>
+            <resource ref="anonymous"/>
+        </resources>
+    </route>
+
+    <route url="/V1/vestiq/customer-images" method="POST">
+        <service class="Vestiq\FashionAI\Api\CustomerImageManagementInterface" method="uploadImages"/>
+        <resources>
+            <resource ref="anonymous"/>
+        </resources>
+    </route>
+
+    <route url="/V1/vestiq/recommendations" method="POST">
+        <service class="Vestiq\FashionAI\Api\RecommendationManagementInterface" method="recommend"/>
+        <resources>
+            <resource ref="anonymous"/>
+        </resources>
+    </route>
+
+    <route url="/V1/vestiq/size/recommend" method="POST">
+        <service class="Vestiq\FashionAI\Api\SizeRecommendationManagementInterface" method="recommendSize"/>
+        <resources>
+            <resource ref="anonymous"/>
+        </resources>
+    </route>
+
+    <route url="/V1/vestiq/tryon" method="POST">
+        <service class="Vestiq\FashionAI\Api\TryonManagementInterface" method="startTryon"/>
+        <resources>
+            <resource ref="anonymous"/>
+        </resources>
+    </route>
+
+    <route url="/V1/vestiq/jobs/:jobId" method="GET">
+        <service class="Vestiq\FashionAI\Api\TryonManagementInterface" method="getJobStatus"/>
+        <resources>
+            <resource ref="anonymous"/>
+        </resources>
+    </route>
+
+    <route url="/V1/vestiq/jobs/:jobId/result" method="GET">
+        <service class="Vestiq\FashionAI\Api\TryonManagementInterface" method="getJobResult"/>
+        <resources>
+            <resource ref="anonymous"/>
+        </resources>
+    </route>
+</routes>

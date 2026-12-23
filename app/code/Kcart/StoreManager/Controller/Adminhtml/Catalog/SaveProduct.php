@@ -151,7 +151,9 @@ class SaveProduct extends Action
             $product->setWeight((float)($data['weight'] ?? 0.5));
             $product->setCustomAttribute('short_description', (string)($data['short_description'] ?? ''));
             $product->setCustomAttribute('description', (string)($data['description'] ?? ''));
-            $product->setCustomAttribute('tryon', !empty($data['tryon']) ? 1 : 0);
+            $tryonVal = !empty($data['tryon']) ? 1 : 0;
+            $product->setCustomAttribute('tryon', $tryonVal);
+            $product->setCustomAttribute('vestiq_tryon_required', $tryonVal);
 
             $sizes = array_values(array_filter(array_map('trim', (array)($data['sizes'] ?? []))));
             $product->setCustomAttribute('kcart_sizes', implode(',', $sizes));

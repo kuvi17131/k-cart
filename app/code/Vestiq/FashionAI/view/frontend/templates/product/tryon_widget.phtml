@@ -1,0 +1,164 @@
+<?php
+/** @var \Vestiq\FashionAI\Block\Product\TryonWidget $block */
+if (!$block->isModuleEnabled()) {
+    return;
+}
+$eligibility = $block->getEligibility();
+if (!$eligibility) {
+    return;
+}
+?>
+<div id="vestiq-widget-root" class="vestiq-widget-root" data-mage-init='{"Vestiq_FashionAI/js/vestiq-widget": <?= /* @noEscape */ $block->getWidgetConfigJson() ?>}'>
+    <?php if ($eligibility->getEligible()): ?>
+        <div class="vestiq-cta-wrap">
+            <button type="button" id="vestiq-open-btn" class="vestiq-btn-primary">
+                <span class="vestiq-btn-badge">VESTIQ AI</span>
+                <span><?= $block->escapeHtml(__('Try On with VESTIQ')) ?></span>
+            </button>
+            <p class="vestiq-cta-sub"><?= $block->escapeHtml(__('Intelligence Meets Style — Multi-View Virtual Try-On')) ?></p>
+        </div>
+
+        <div id="vestiq-modal" class="vestiq-modal" aria-hidden="true" role="dialog" aria-labelledby="vestiq-modal-title">
+            <div class="vestiq-modal-backdrop"></div>
+            <div class="vestiq-modal-dialog">
+                <header class="vestiq-modal-header">
+                    <div>
+                        <h2 id="vestiq-modal-title" class="vestiq-brand-title">VESTIQ</h2>
+                        <span class="vestiq-brand-tagline"><?= $block->escapeHtml(__('Intelligence Meets Style')) ?></span>
+                    </div>
+                    <button type="button" id="vestiq-close-btn" class="vestiq-close-btn" aria-label="<?= $block->escapeHtmlAttr(__('Close')) ?>">&times;</button>
+                </header>
+
+                <div class="vestiq-modal-body">
+                    <div class="vestiq-product-banner">
+                        <strong id="vestiq-product-name"></strong>
+                        <span id="vestiq-product-meta" class="vestiq-meta-pill"></span>
+                    </div>
+
+                    <div id="vestiq-error-box" class="vestiq-alert vestiq-alert-error" hidden></div>
+
+                    <!-- Step 1: Model Category & Privacy Consent -->
+                    <section class="vestiq-section">
+                        <h3>1. <?= $block->escapeHtml(__('Profile & Privacy Consent')) ?></h3>
+                        <div class="vestiq-field-row">
+                            <label for="vestiq-model-category"><?= $block->escapeHtml(__('Model Category')) ?></label>
+                            <select id="vestiq-model-category" class="vestiq-input">
+                                <option value="MALE"><?= $block->escapeHtml(__('Male')) ?></option>
+                                <option value="FEMALE"><?= $block->escapeHtml(__('Female')) ?></option>
+                                <option value="KIDS"><?= $block->escapeHtml(__('Kids')) ?></option>
+                            </select>
+                        </div>
+                        <label class="vestiq-consent-label">
+                            <input type="checkbox" id="vestiq-consent-checkbox"/>
+                            <span><?= $block->escapeHtml(__('I consent to temporary processing of my photographs for virtual try-on. Photos are never made public and are automatically deleted per retention policy.')) ?></span>
+                        </label>
+                    </section>
+
+                    <!-- Step 2: Four Customer Views -->
+                    <section class="vestiq-section">
+                        <h3>2. <?= $block->escapeHtml(__('Customer Photographs (All 4 Views Required)')) ?></h3>
+                        <p class="vestiq-guide"><?= $block->escapeHtml(__('Stand upright in good lighting with your full body or relevant area clearly visible. Upload matching angles for each slot.')) ?></p>
+                        <div class="vestiq-upload-grid">
+                            <?php
+                            $slots = [
+                                'FRONT' => __('Front View'),
+                                'BACK' => __('Back View'),
+                                'SIDE_1' => __('Side 1 View'),
+                                'SIDE_2' => __('Side 2 View'),
+                            ];
+                            foreach ($slots as $slotKey => $slotLabel): ?>
+                                <div class="vestiq-upload-card" data-view="<?= $block->escapeHtmlAttr($slotKey) ?>">
+                                    <span class="vestiq-slot-title"><?= $block->escapeHtml($slotLabel) ?></span>
+                                    <div class="vestiq-preview-box" id="vestiq-preview-<?= $block->escapeHtmlAttr($slotKey) ?>">
+                                        <span class="vestiq-placeholder"><?= $block->escapeHtml(__('No photo')) ?></span>
+                                    </div>
+                                    <input type="file"
+                                           class="vestiq-file-input"
+                                           id="vestiq-file-<?= $block->escapeHtmlAttr($slotKey) ?>"
+                                           data-view="<?= $block->escapeHtmlAttr($slotKey) ?>"
+                                           accept="image/jpeg,image/png,image/webp"/>
+                                    <label for="vestiq-file-<?= $block->escapeHtmlAttr($slotKey) ?>" class="vestiq-btn-secondary">
+                                        <?= $block->escapeHtml(__('Upload / Replace')) ?>
+                                    </label>
+                                </div>
+                            <?php endforeach; ?>
+                        </div>
+                        <button type="button" id="vestiq-validate-photos-btn" class="vestiq-btn-secondary">
+                            <?= $block->escapeHtml(__('Validate Photographs')) ?>
+                        </button>
+                        <span id="vestiq-photo-status" class="vestiq-inline-status"></span>
+                    </section>
+
+                    <!-- Step 3: Size Selection & Size Recommendation -->
+                    <section class="vestiq-section">
+                        <h3>3. <?= $block->escapeHtml(__('Size Selection & AI Size Recommendation')) ?></h3>
+                        <div class="vestiq-size-row">
+                            <div class="vestiq-field-row">
+                                <label for="vestiq-size-select"><?= $block->escapeHtml(__('Select Size')) ?></label>
+                                <select id="vestiq-size-select" class="vestiq-input"></select>
+                            </div>
+                            <div class="vestiq-measurements-grid">
+                                <input type="number" id="vestiq-chest" class="vestiq-input" placeholder="<?= $block->escapeHtmlAttr(__('Chest (cm)')) ?>" min="30" max="200"/>
+                                <input type="number" id="vestiq-waist" class="vestiq-input" placeholder="<?= $block->escapeHtmlAttr(__('Waist (cm)')) ?>" min="30" max="200"/>
+                                <input type="number" id="vestiq-height" class="vestiq-input" placeholder="<?= $block->escapeHtmlAttr(__('Height (cm)')) ?>" min="50" max="230"/>
+                                <input type="number" id="vestiq-weight" class="vestiq-input" placeholder="<?= $block->escapeHtmlAttr(__('Weight (kg)')) ?>" min="10" max="250"/>
+                            </div>
+                            <button type="button" id="vestiq-recommend-size-btn" class="vestiq-btn-secondary">
+                                <?= $block->escapeHtml(__('Recommend Size')) ?>
+                            </button>
+                            <div id="vestiq-size-result" class="vestiq-info-box" hidden></div>
+                        </div>
+                    </section>
+
+                    <!-- Step 4: Virtual Try-On Action & Progress -->
+                    <section class="vestiq-section">
+                        <div class="vestiq-actions-bar">
+                            <button type="button" id="vestiq-start-tryon-btn" class="vestiq-btn-primary">
+                                <?= $block->escapeHtml(__('Start Virtual Try-On')) ?>
+                            </button>
+                            <button type="button" id="vestiq-get-recs-btn" class="vestiq-btn-secondary">
+                                <?= $block->escapeHtml(__('Get Style Recommendations')) ?>
+                            </button>
+                        </div>
+
+                        <div id="vestiq-progress-wrap" class="vestiq-progress-wrap" hidden>
+                            <div class="vestiq-progress-bar">
+                                <div id="vestiq-progress-fill" class="vestiq-progress-fill" style="width: 0%"></div>
+                            </div>
+                            <p id="vestiq-progress-text" class="vestiq-progress-text"></p>
+                        </div>
+                    </section>
+
+                    <!-- Step 5: Comparison Result -->
+                    <section id="vestiq-result-section" class="vestiq-section" hidden>
+                        <h3><?= $block->escapeHtml(__('Virtual Try-On Comparison')) ?></h3>
+                        <p id="vestiq-limitation-note" class="vestiq-guide" hidden></p>
+                        <div class="vestiq-compare-grid">
+                            <div class="vestiq-compare-card">
+                                <h4><?= $block->escapeHtml(__('Original Photograph')) ?></h4>
+                                <img id="vestiq-original-img" alt="<?= $block->escapeHtmlAttr(__('Original')) ?>"/>
+                            </div>
+                            <div class="vestiq-compare-card">
+                                <h4><?= $block->escapeHtml(__('VESTIQ Try-On Result')) ?></h4>
+                                <img id="vestiq-generated-img" alt="<?= $block->escapeHtmlAttr(__('Generated Try-On')) ?>"/>
+                            </div>
+                        </div>
+                        <button type="button" id="vestiq-retry-btn" class="vestiq-btn-secondary">
+                            <?= $block->escapeHtml(__('Try Again')) ?>
+                        </button>
+                    </section>
+
+                    <!-- Recommendations Drawer -->
+                    <section id="vestiq-recs-section" class="vestiq-section" hidden>
+                        <h3><?= $block->escapeHtml(__('Recommended From Store Catalogue')) ?></h3>
+                        <div id="vestiq-recs-list" class="vestiq-recs-list"></div>
+                    </section>
+                </div>
+            </div>
+        </div>
+    <?php elseif ($eligibility->getTryonEnabled()): ?>
+        <div class="vestiq-unavailable-note">
+            <?= $block->escapeHtml(__('Virtual try-on is currently unavailable for this product.')) ?>
+        </div>
+    <?php endif; ?>
+</div>
