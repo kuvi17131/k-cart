@@ -1,0 +1,64 @@
+<?php
+/** @var \Kcart\StoreManager\Block\Frontend\TryonData $block */
+$product = $block->getCurrentProduct();
+if (!$product) {
+    return;
+}
+$views = $block->getCurrentProductViews();
+$sizes = $block->getCurrentProductSizes();
+$desc = trim(strip_tags((string)$product->getDescription()));
+$shortDesc = trim(strip_tags((string)$product->getShortDescription()));
+?>
+<section class="kc-pdp-showcase">
+  <div class="kc-pdp-showcase-head">
+    <span class="kc-eyebrow">Closer Look</span>
+    <h2>Designed in Every Detail</h2>
+    <?php if ($shortDesc): ?>
+      <p><?= $block->escapeHtml($shortDesc) ?></p>
+    <?php endif; ?>
+  </div>
+
+  <?php if (!empty($views)): ?>
+    <div class="kc-pdp-lookbook">
+      <?php $i = 0; foreach ($views as $v): $i++; $isSecondary = ($v['role'] ?? '') === 'secondary'; ?>
+        <article class="kc-pdp-shot <?= $i % 2 === 0 ? 'is-reverse' : '' ?>"
+                 data-kcart-image-role="<?= $isSecondary ? 'secondary' : 'primary' ?>"
+                 <?= $isSecondary ? 'data-tryon-restricted="true"' : '' ?>>
+          <div class="kc-pdp-shot-media">
+            <img src="<?= $block->escapeUrl($v['url']) ?>"
+                 alt="<?= $block->escapeHtmlAttr($product->getName() . ' - ' . $v['label']) ?>"
+                 loading="lazy"
+                 data-kcart-image-role="<?= $isSecondary ? 'secondary' : 'primary' ?>"
+                 <?= $isSecondary ? 'data-tryon-restricted="true"' : '' ?>/>
+          </div>
+          <div class="kc-pdp-shot-copy">
+            <span class="kc-eyebrow"><?= $block->escapeHtml($v['label']) ?></span>
+            <h3><?= $block->escapeHtml($product->getName()) ?></h3>
+            <p><?= $block->escapeHtml($desc ?: $shortDesc ?: 'Tailored with refined proportions, clean stitching, and enduring comfort for everyday wear.') ?></p>
+            <div class="kc-pdp-meta-line">
+              <span><strong>SKU:</strong> <?= $block->escapeHtml($product->getSku()) ?></span>
+              <?php if (!empty($sizes)): ?>
+                <span><strong>Sizes:</strong> <?= $block->escapeHtml(implode(' / ', $sizes)) ?></span>
+              <?php endif; ?>
+            </div>
+          </div>
+        </article>
+      <?php endforeach; ?>
+    </div>
+  <?php endif; ?>
+
+  <div class="kc-pdp-craft-grid">
+    <div class="kc-pdp-craft-card">
+      <h4>Material &amp; Construction</h4>
+      <p>Crafted from carefully selected fabrics and hardware designed to hold structure and soften naturally with wear.</p>
+    </div>
+    <div class="kc-pdp-craft-card">
+      <h4>Fit &amp; Sizing</h4>
+      <p>True to size with a relaxed modern drape.<?php if (!empty($sizes)): ?> Available in <strong><?= $block->escapeHtml(implode(', ', $sizes)) ?></strong>.<?php endif; ?></p>
+    </div>
+    <div class="kc-pdp-craft-card">
+      <h4>Care &amp; Longevity</h4>
+      <p>Follow the inner garment label to preserve texture, color richness, and silhouette season after season.</p>
+    </div>
+  </div>
+</section>

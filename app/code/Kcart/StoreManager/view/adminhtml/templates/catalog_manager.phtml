@@ -1,0 +1,401 @@
+<?php
+/** @var \Kcart\StoreManager\Block\Adminhtml\CatalogManager $block */
+$products = $block->getProducts();
+$categories = $block->getCategories();
+$catMap = [];
+foreach ($categories as $c) { $catMap[$c['id']] = $c['name']; }
+$activeCount = count(array_filter($products, fn($p) => $p['status'] === 1));
+$tryonCount = count(array_filter($products, fn($p) => !empty($p['tryon'])));
+?>
+<style>
+.kcm-wrap{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#1f1d1a;max-width:1400px}
+.kcm-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-wrap:wrap;gap:12px}
+.kcm-head h2{margin:0;font-size:22px;font-weight:600}
+.kcm-head p{margin:3px 0 0;color:#6c665d;font-size:13px}
+.kcm-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px}
+.kcm-stat{background:#fff;border:1px solid #e3ded6;border-radius:6px;padding:16px 20px}
+.kcm-stat small{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#787166}
+.kcm-stat strong{font-size:26px;font-weight:600;color:#1a1918}
+.kcm-btn{display:inline-flex;align-items:center;gap:6px;padding:9px 16px;border-radius:4px;font-size:13px;font-weight:500;cursor:pointer;border:1px solid #1a1918;background:#1a1918;color:#fff;text-decoration:none}
+.kcm-btn:hover{background:#8b5e3c;border-color:#8b5e3c;color:#fff;text-decoration:none}
+.kcm-btn-light{background:#fff;color:#1a1918;border-color:#d4cdc2}
+.kcm-btn-light:hover{background:#f5f1eb;color:#1a1918}
+.kcm-btn-danger{background:#fff;color:#b42318;border-color:#f0c4c0}
+.kcm-btn-danger:hover{background:#fef3f2;color:#b42318}
+.kcm-btn-sm{padding:5px 10px;font-size:12px}
+.kcm-grid{display:grid;grid-template-columns:2.3fr 1fr;gap:20px;align-items:start}
+.kcm-card{background:#fff;border:1px solid #e3ded6;border-radius:6px;overflow:hidden}
+.kcm-card-head{padding:14px 18px;border-bottom:1px solid #ebe6de;display:flex;justify-content:space-between;align-items:center;background:#faf8f5}
+.kcm-card-head h3{margin:0;font-size:15px;font-weight:600}
+.kcm-table{width:100%;border-collapse:collapse;font-size:13px}
+.kcm-table th,.kcm-table td{padding:10px 14px;border-bottom:1px solid #f0ebe3;text-align:left;vertical-align:middle}
+.kcm-table th{background:#fdfcfb;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#6c665d}
+.kcm-thumb{width:46px;height:60px;object-fit:cover;object-position:center top;border-radius:3px;background:#f2ede6;border:1px solid #e5dfd7;display:block}
+.kcm-badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600;margin-right:4px}
+.kcm-badge-on{background:#e7f6ec;color:#067647}
+.kcm-badge-off{background:#f4f0ea;color:#6c665d}
+.kcm-badge-tryon{background:#1a1918;color:#e2c7a8;letter-spacing:.05em}
+.kcm-actions{display:flex;gap:6px;flex-wrap:wrap}
+.kcm-modal-bg{display:none;position:fixed;inset:0;background:rgba(20,18,16,.58);z-index:9999;align-items:center;justify-content:center;padding:20px}
+.kcm-modal-bg.open{display:flex}
+.kcm-modal{background:#fff;border-radius:8px;max-width:740px;width:100%;max-height:92vh;overflow-y:auto;box-shadow:0 24px 60px rgba(0,0,0,.25)}
+.kcm-modal-head{padding:16px 22px;border-bottom:1px solid #ebe6de;display:flex;justify-content:space-between;align-items:center}
+.kcm-modal-head h3{margin:0;font-size:17px}
+.kcm-form{padding:20px 22px}
+.kcm-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+.kcm-field{margin-bottom:14px}
+.kcm-field label{display:block;font-size:12px;font-weight:600;margin-bottom:5px;color:#3f3a34}
+.kcm-field input[type=text],.kcm-field input[type=number],.kcm-field select,.kcm-field textarea{width:100%;padding:8px 10px;border:1px solid #d4cdc2;border-radius:4px;font-size:13px;box-sizing:border-box}
+.kcm-cats{display:flex;flex-wrap:wrap;gap:8px;padding:8px;border:1px solid #e3ded6;border-radius:4px;background:#faf8f5}
+.kcm-cats label{display:inline-flex;align-items:center;gap:5px;font-weight:400;margin:0;font-size:12.5px}
+.kcm-tryon-box{display:flex;align-items:center;gap:10px;padding:12px 14px;background:#faf8f5;border:1px solid #d9cfbf;border-radius:6px;margin-bottom:14px}
+.kcm-tryon-box input{width:18px;height:18px;accent-color:#8b5e3c}
+.kcm-views-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:6px}
+.kcm-view-slot{border:1px dashed #c8bfb2;border-radius:6px;padding:10px;background:#faf8f5;text-align:center}
+.kcm-view-slot strong{display:block;font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px;color:#3f3a34}
+.kcm-view-slot img{width:100%;height:78px;object-fit:cover;object-position:center top;border-radius:4px;margin-bottom:6px;display:none;background:#eae4dc}
+.kcm-view-slot input[type=file]{width:100%;font-size:11px}
+@media(max-width:1080px){.kcm-grid{grid-template-columns:1fr}.kcm-stats{grid-template-columns:repeat(2,1fr)}.kcm-views-grid{grid-template-columns:repeat(2,1fr)}}
+</style>
+
+<div class="kcm-wrap">
+  <div class="kcm-head">
+    <div>
+      <h2>K-Cart Catalog Manager</h2>
+      <p>Manage products, mandatory 4-view photos (Front, Back, Left, Right), categories, and Try-On availability.</p>
+    </div>
+    <div class="kcm-actions">
+      <a href="<?= $block->escapeUrl($block->getStorefrontUrl()) ?>" target="_blank" class="kcm-btn kcm-btn-light">View Storefront &#8599;</a>
+      <button type="button" class="kcm-btn kcm-btn-light" onclick="kcmOpenCat()">+ Add Category</button>
+      <button type="button" class="kcm-btn" onclick="kcmOpenProduct()">+ Add Product</button>
+    </div>
+  </div>
+
+  <div class="kcm-stats">
+    <div class="kcm-stat"><small>Total Products</small><strong><?= count($products) ?></strong></div>
+    <div class="kcm-stat"><small>Active Products</small><strong><?= $activeCount ?></strong></div>
+    <div class="kcm-stat"><small>Try-On Enabled</small><strong><?= $tryonCount ?></strong></div>
+    <div class="kcm-stat"><small>Categories</small><strong><?= count($categories) ?></strong></div>
+  </div>
+
+  <div class="kcm-grid">
+    <div class="kcm-card">
+      <div class="kcm-card-head">
+        <h3>Products (<?= count($products) ?>)</h3>
+        <a href="<?= $block->escapeUrl($block->getUrl('catalog/product/index')) ?>" class="kcm-btn kcm-btn-light kcm-btn-sm">Full Magento Catalog &rarr;</a>
+      </div>
+      <div style="overflow-x:auto">
+        <table class="kcm-table">
+          <thead><tr><th>Image</th><th>Product</th><th>Price</th><th>Qty</th><th>Flags</th><th>Actions</th></tr></thead>
+          <tbody>
+          <?php foreach ($products as $p): ?>
+            <tr>
+              <td>
+                <?php if ($p['image_url']): ?>
+                  <img class="kcm-thumb" src="<?= $block->escapeUrl($p['image_url']) ?>" alt=""/>
+                <?php else: ?>
+                  <div class="kcm-thumb"></div>
+                <?php endif; ?>
+              </td>
+              <td>
+                <strong><?= $block->escapeHtml($p['name']) ?></strong><br/>
+                <small style="color:#787166">SKU: <?= $block->escapeHtml($p['sku']) ?></small>
+                <?php if (!empty($p['category_ids'])): ?>
+                  <br/><small style="color:#8b5e3c"><?= $block->escapeHtml(implode(', ', array_filter(array_map(fn($cid) => $catMap[$cid] ?? '', $p['category_ids'])))) ?></small>
+                <?php endif; ?>
+              </td>
+              <td>$<?= number_format($p['price'], 2) ?></td>
+              <td><?= (int)$p['qty'] ?></td>
+              <td>
+                <span class="kcm-badge <?= $p['status'] === 1 ? 'kcm-badge-on' : 'kcm-badge-off' ?>"><?= $p['status'] === 1 ? 'Active' : 'Disabled' ?></span>
+                <?php if (!empty($p['tryon'])): ?><span class="kcm-badge kcm-badge-tryon">TRY-ON</span><?php endif; ?>
+              </td>
+              <td>
+                <div class="kcm-actions">
+                  <button type="button" class="kcm-btn kcm-btn-light kcm-btn-sm" onclick='kcmOpenProduct(<?= json_encode($p, JSON_HEX_APOS | JSON_HEX_QUOT) ?>)'>Edit</button>
+                  <a class="kcm-btn kcm-btn-light kcm-btn-sm" href="<?= $block->escapeUrl($p['native_edit_url']) ?>">Advanced</a>
+                  <a class="kcm-btn kcm-btn-danger kcm-btn-sm" href="<?= $block->escapeUrl($block->getDeleteProductUrl($p['id'])) ?>" onclick="return confirm('Delete this product?')">Delete</a>
+                </div>
+              </td>
+            </tr>
+          <?php endforeach; ?>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="kcm-card">
+      <div class="kcm-card-head">
+        <h3>Categories (<?= count($categories) ?>)</h3>
+        <button type="button" class="kcm-btn kcm-btn-light kcm-btn-sm" onclick="kcmOpenCat()">+ New</button>
+      </div>
+      <table class="kcm-table">
+        <thead><tr><th>Name</th><th>Items</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+        <?php foreach ($categories as $c): ?>
+          <tr>
+            <td><?= str_repeat('&nbsp;&nbsp;&mdash; ', max(0, $c['level'] - 2)) ?><strong><?= $block->escapeHtml($c['name']) ?></strong></td>
+            <td><?= (int)$c['product_count'] ?></td>
+            <td><span class="kcm-badge <?= $c['is_active'] ? 'kcm-badge-on' : 'kcm-badge-off' ?>"><?= $c['is_active'] ? 'On' : 'Off' ?></span></td>
+            <td><button type="button" class="kcm-btn kcm-btn-light kcm-btn-sm" onclick='kcmOpenCat(<?= json_encode($c, JSON_HEX_APOS | JSON_HEX_QUOT) ?>)'>Edit</button></td>
+          </tr>
+        <?php endforeach; ?>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Product Modal -->
+<div class="kcm-modal-bg" id="kcmProductModal">
+  <div class="kcm-modal">
+    <div class="kcm-modal-head">
+      <h3 id="kcmProductTitle">Add Product</h3>
+      <button type="button" class="kcm-btn kcm-btn-light kcm-btn-sm" onclick="kcmClose('kcmProductModal')">&times;</button>
+    </div>
+    <form class="kcm-form" method="post" action="<?= $block->escapeUrl($block->getSaveProductUrl()) ?>" enctype="multipart/form-data" onsubmit="return kcmValidateViews()">
+      <input type="hidden" name="form_key" value="<?= $block->escapeHtmlAttr($block->getFormKey()) ?>"/>
+      <input type="hidden" name="product_id" id="kp_id" value=""/>
+      <div class="kcm-row">
+        <div class="kcm-field"><label>Product Name *</label><input type="text" name="name" id="kp_name" required/></div>
+        <div class="kcm-field"><label>SKU *</label><input type="text" name="sku" id="kp_sku" required/></div>
+      </div>
+      <div class="kcm-row">
+        <div class="kcm-field"><label>Price ($) *</label><input type="number" step="0.01" min="0" name="price" id="kp_price" required/></div>
+        <div class="kcm-field"><label>Stock Qty *</label><input type="number" step="1" min="0" name="qty" id="kp_qty" value="25" required/></div>
+      </div>
+      <div class="kcm-row">
+        <div class="kcm-field"><label>Status</label>
+          <select name="status" id="kp_status"><option value="1">Enabled (Visible)</option><option value="2">Disabled (Hidden)</option></select>
+        </div>
+        <div class="kcm-field"><label>Weight (kg)</label><input type="number" step="0.01" min="0" name="weight" id="kp_weight" value="0.5"/></div>
+      </div>
+
+      <div class="kcm-tryon-box">
+        <input type="checkbox" id="kp_tryon" name="tryon" value="1"/>
+        <div>
+          <label for="kp_tryon" style="margin:0;cursor:pointer;font-size:13px;font-weight:600">Enable Virtual Try-On (`tryon`)</label>
+          <div style="font-size:11.5px;color:#6c665d">Sets the <code>tryon=1</code> product attribute so your future Try-On widget automatically detects it from the product page.</div>
+        </div>
+      </div>
+
+      <div class="kcm-field">
+        <label>Categories</label>
+        <div class="kcm-cats">
+          <?php foreach ($categories as $c): ?>
+            <label><input type="checkbox" class="kp-cat" data-acc="<?= ($c['id']===10 || $c['parent_id']===10 || stripos($c['name'], 'accessor')!==false) ? '1' : '0' ?>" name="category_ids[]" value="<?= (int)$c['id'] ?>" onchange="kcmUpdateViewReq()"/> <?= $block->escapeHtml($c['name']) ?></label>
+          <?php endforeach; ?>
+        </div>
+      </div>
+
+      <div class="kcm-field">
+        <label>Available Sizes <span style="font-weight:400;color:#6c665d">(Creates a selectable Size dropdown on the product page)</span></label>
+        <div class="kcm-cats">
+          <?php foreach (["XS","S","M","L","XL","XXL","Free Size"] as $sz): ?>
+            <label><input type="checkbox" class="kp-size" name="sizes[]" value="<?= $block->escapeHtmlAttr($sz) ?>"/> <?= $block->escapeHtml($sz) ?></label>
+          <?php endforeach; ?>
+        </div>
+      </div>
+
+      <div style="background:#fff7ed;border:1px solid #f2cba0;border-left:4px solid #b45309;border-radius:6px;padding:12px 14px;margin-bottom:12px;font-size:12.5px;color:#5c2d0c;line-height:1.55;">
+        <strong style="display:block;font-size:12.5px;margin-bottom:4px;color:#7c2d12;">&#9888; Important Image Upload Guidelines (Required for Try-On)</strong>
+        <ul style="margin:0;padding-left:18px;">
+          <li><strong>Ghost-mannequin or flat-lay photos ONLY</strong> &mdash; show only the garment/item cleanly.</li>
+          <li><strong>NO human models, NO faces, NO hands or body parts</strong> &mdash; photos with faces cause confusion in the Virtual Try-On widget.</li>
+          <li>Use a clean light/neutral background, centered framing, sharp lighting, and <strong>3:4 portrait ratio</strong> (<code>JPG</code>, <code>PNG</code>, or <code>WebP</code>, recommended 800&times;1067 px or larger).</li>
+          <li><strong>Clothing:</strong> all 4 views (<em>Front, Back, Left, Right</em>) are mandatory. <strong>Accessories:</strong> optional.</li>
+        </ul>
+      </div>
+
+      <div class="kcm-field">
+        <label>1. PRIMARY Images (Try-On Safe · No Face / No Model) — <span id="kcmViewsReqLabel">All 4 Views Mandatory (Clothing)</span></label>
+        <div class="kcm-views-grid">
+          <div class="kcm-view-slot"><strong>1. Front View *</strong><img id="prev_front" alt=""/><input type="file" name="product_image_front" id="img_front" accept=".jpg,.jpeg,.png,.webp"/></div>
+          <div class="kcm-view-slot"><strong>2. Back View *</strong><img id="prev_back" alt=""/><input type="file" name="product_image_back" id="img_back" accept=".jpg,.jpeg,.png,.webp"/></div>
+          <div class="kcm-view-slot"><strong>3. Left View *</strong><img id="prev_left" alt=""/><input type="file" name="product_image_left" id="img_left" accept=".jpg,.jpeg,.png,.webp"/></div>
+          <div class="kcm-view-slot"><strong>4. Right View *</strong><img id="prev_right" alt=""/><input type="file" name="product_image_right" id="img_right" accept=".jpg,.jpeg,.png,.webp"/></div>
+        </div>
+      </div>
+
+      <div style="background:#f0f6ff;border:1px solid #bfd7f5;border-left:4px solid #1d4ed8;border-radius:6px;padding:12px 14px;margin-bottom:14px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;flex-wrap:wrap;gap:6px;">
+          <strong style="font-size:12.5px;color:#1e3a8a;">2. SECONDARY Images (Optional · Up to 10 · Storefront Display Only)</strong>
+          <span style="font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;background:#1e3a8a;color:#fff;padding:2px 8px;border-radius:999px;">Restricted from Try-On</span>
+        </div>
+        <p style="margin:0 0 8px;font-size:12px;color:#1e40af;line-height:1.5;">
+          Upload lifestyle photos of <strong>models wearing the product (faces allowed)</strong> strictly for storefront display. These images are stored separately and <strong>blocked from the Virtual Try-On widget</strong>.
+        </p>
+        <input type="file" name="secondary_images[]" id="img_secondary" accept=".jpg,.jpeg,.png,.webp" multiple onchange="kcmCheckSecondaryLimit()" style="font-size:12px;margin-bottom:8px;"/>
+        <div id="kcmSecondaryHint" style="font-size:11px;color:#3b82f6;margin-bottom:6px;">0 / 10 selected</div>
+        <div id="kcmSecondaryExisting" style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px;"></div>
+      </div>
+
+      <div class="kcm-field"><label>Short Description</label><textarea name="short_description" id="kp_short" rows="2"></textarea></div>
+      <div class="kcm-field"><label>Full Description</label><textarea name="description" id="kp_desc" rows="3"></textarea></div>
+      <div class="kcm-actions" style="justify-content:flex-end">
+        <button type="button" class="kcm-btn kcm-btn-light" onclick="kcmClose('kcmProductModal')">Cancel</button>
+        <button type="submit" class="kcm-btn">Save Product</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Category Modal -->
+<div class="kcm-modal-bg" id="kcmCatModal">
+  <div class="kcm-modal" style="max-width:460px">
+    <div class="kcm-modal-head">
+      <h3 id="kcmCatTitle">Add Category</h3>
+      <button type="button" class="kcm-btn kcm-btn-light kcm-btn-sm" onclick="kcmClose('kcmCatModal')">&times;</button>
+    </div>
+    <form class="kcm-form" method="post" action="<?= $block->escapeUrl($block->getSaveCategoryUrl()) ?>">
+      <input type="hidden" name="form_key" value="<?= $block->escapeHtmlAttr($block->getFormKey()) ?>"/>
+      <input type="hidden" name="category_id" id="kc_id" value=""/>
+      <div class="kcm-field"><label>Category Name *</label><input type="text" name="name" id="kc_name" required/></div>
+      <div class="kcm-field"><label>Parent Category</label>
+        <select name="parent_id" id="kc_parent">
+          <option value="2">Default Category (Top Level)</option>
+          <?php foreach ($categories as $c): ?>
+            <option value="<?= (int)$c['id'] ?>"><?= $block->escapeHtml($c['name']) ?></option>
+          <?php endforeach; ?>
+        </select>
+      </div>
+      <div class="kcm-field"><label>Status</label>
+        <select name="is_active" id="kc_active"><option value="1">Active</option><option value="0">Disabled</option></select>
+      </div>
+      <div class="kcm-actions" style="justify-content:flex-end">
+        <button type="button" class="kcm-btn kcm-btn-light" onclick="kcmClose('kcmCatModal')">Cancel</button>
+        <button type="submit" class="kcm-btn">Save Category</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+let kcmExistingViews = {};
+let kcmExistingSecondaryCount = 0;
+function kcmCheckSecondaryLimit(){
+  const input = document.getElementById("img_secondary");
+  const hint = document.getElementById("kcmSecondaryHint");
+  const kept = document.querySelectorAll(".kcm-rem-sec:not(:checked)").length;
+  const added = input.files ? input.files.length : 0;
+  const total = kept + added;
+  if (total > 10) {
+    alert("Maximum 10 secondary display images allowed. You currently have " + kept + " saved and selected " + added + " new.");
+    input.value = "";
+    hint.textContent = kept + " / 10 saved";
+    return false;
+  }
+  hint.textContent = total + " / 10 (" + kept + " saved, " + added + " new)";
+  return true;
+}
+function kcmRenderSecondary(list){
+  const wrap = document.getElementById("kcmSecondaryExisting");
+  wrap.innerHTML = "";
+  kcmExistingSecondaryCount = (list || []).length;
+  (list || []).forEach(item => {
+    const div = document.createElement("div");
+    div.style.cssText = "background:#fff;border:1px solid #cbd5e1;border-radius:4px;padding:4px;text-align:center;";
+    div.innerHTML = "<img src=\""+item.url+"\" style=\"width:100%;height:64px;object-fit:cover;object-position:center top;border-radius:2px;display:block;margin-bottom:3px;\"/>"
+      + "<label style=\"font-size:10px;color:#b42318;display:inline-flex;align-items:center;gap:3px;cursor:pointer;margin:0;\"><input type=\"checkbox\" class=\"kcm-rem-sec\" name=\"remove_secondary[]\" value=\""+item.path+"\" onchange=\"kcmCheckSecondaryLimit()\"/> Remove</label>";
+    wrap.appendChild(div);
+  });
+  kcmCheckSecondaryLimit();
+}
+function kcmClose(id){document.getElementById(id).classList.remove('open');}
+function kcmIsAccOnly(){
+  const checked = Array.from(document.querySelectorAll('.kp-cat:checked'));
+  if (checked.length === 0) return false;
+  return checked.every(cb => cb.getAttribute('data-acc') === '1');
+}
+function kcmUpdateViewReq(){
+  const el = document.getElementById('kcmViewsReqLabel');
+  if (!el) return;
+  el.textContent = kcmIsAccOnly() ? 'All 4 Views Optional (Accessories)' : 'All 4 Views Mandatory (Clothing)';
+}
+function kcmValidateViews(){
+  if (!kcmCheckSecondaryLimit()) return false;
+  if (kcmIsAccOnly()) return true;
+  const missing = [];
+  ['front','back','left','right'].forEach(v => {
+    const fileInput = document.getElementById('img_' + v);
+    const hasFile = fileInput.files && fileInput.files.length > 0;
+    const hasExisting = !!(kcmExistingViews && kcmExistingViews[v]);
+    if (!hasFile && !hasExisting) missing.push(v.toUpperCase());
+  });
+  if (missing.length > 0) {
+    alert('All 4 product view images (Front, Back, Left, Right) are mandatory for clothing.\nMissing: ' + missing.join(', '));
+    return false;
+  }
+  return true;
+}
+function kcmOpenProduct(p){
+  document.querySelectorAll('.kp-cat').forEach(cb => cb.checked = false);
+  document.querySelectorAll('.kp-size').forEach(cb => cb.checked = false);
+  ['front','back','left','right'].forEach(v => {
+    document.getElementById('img_' + v).value = '';
+    const prev = document.getElementById('prev_' + v);
+    prev.style.display = 'none';
+    prev.src = '';
+  });
+  if (p) {
+    kcmExistingViews = p.views || {};
+    document.getElementById("img_secondary").value = "";
+    kcmRenderSecondary(p.secondary_images || []);
+    document.getElementById('kcmProductTitle').textContent = 'Edit Product: ' + p.name;
+    document.getElementById('kp_id').value = p.id;
+    document.getElementById('kp_name').value = p.name;
+    document.getElementById('kp_sku').value = p.sku;
+    document.getElementById('kp_price').value = p.price;
+    document.getElementById('kp_qty').value = p.qty;
+    document.getElementById('kp_status').value = p.status;
+    document.getElementById('kp_weight').value = p.weight || 0.5;
+    document.getElementById('kp_tryon').checked = !!p.tryon;
+    document.getElementById('kp_short').value = p.short_description || '';
+    document.getElementById('kp_desc').value = p.description || '';
+    (p.sizes || []).forEach(sz => { const sb = document.querySelector('.kp-size[value="'+sz+'"]'); if (sb) sb.checked = true; });
+    (p.category_ids || []).forEach(cid => {
+      const cb = document.querySelector('.kp-cat[value="'+cid+'"]');
+      if (cb) cb.checked = true;
+    });
+    ['front','back','left','right'].forEach(v => {
+      if (kcmExistingViews[v]) {
+        const prev = document.getElementById('prev_' + v);
+        prev.src = kcmExistingViews[v];
+        prev.style.display = 'block';
+      }
+    });
+  } else {
+    kcmExistingViews = {};
+    document.getElementById("img_secondary").value = "";
+    kcmRenderSecondary([]);
+    document.getElementById('kcmProductTitle').textContent = 'Add New Product';
+    document.getElementById('kp_id').value = '';
+    document.getElementById('kp_name').value = '';
+    document.getElementById('kp_sku').value = '';
+    document.getElementById('kp_price').value = '';
+    document.getElementById('kp_qty').value = 25;
+    document.getElementById('kp_status').value = 1;
+    document.getElementById('kp_weight').value = 0.5;
+    document.getElementById('kp_tryon').checked = false;
+    document.getElementById('kp_short').value = '';
+    document.getElementById('kp_desc').value = '';
+  }
+  kcmUpdateViewReq(); document.getElementById('kcmProductModal').classList.add('open');
+}
+function kcmOpenCat(c){
+  if (c) {
+    document.getElementById('kcmCatTitle').textContent = 'Edit Category: ' + c.name;
+    document.getElementById('kc_id').value = c.id;
+    document.getElementById('kc_name').value = c.name;
+    document.getElementById('kc_parent').value = c.parent_id;
+    document.getElementById('kc_active').value = c.is_active ? 1 : 0;
+  } else {
+    document.getElementById('kcmCatTitle').textContent = 'Add New Category';
+    document.getElementById('kc_id').value = '';
+    document.getElementById('kc_name').value = '';
+    document.getElementById('kc_parent').value = 2;
+    document.getElementById('kc_active').value = 1;
+  }
+  document.getElementById('kcmCatModal').classList.add('open');
+}
+</script>

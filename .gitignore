@@ -1,0 +1,16 @@
+app/etc/env.php
+app/etc/config.php
+auth.json
+vendor/
+generated/
+var/
+pub/static/
+pub/media/catalog/
+pub/media/kcart_tmp/
+pub/media/kcart_views/
+pub/media/kcart_secondary/
+*.sql
+*.sql.gz
+*.tar.gz
+*.zip
+.env

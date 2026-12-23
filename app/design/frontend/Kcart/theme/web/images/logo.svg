@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 38" width="160" height="34" role="img" aria-label="K-Cart">
+  <rect x="2" y="5" width="28" height="28" rx="4" fill="#1A1918"/>
+  <path d="M11 12v14M11 19l9-7M14.5 16.5L21 26" stroke="#FAF8F5" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <text x="42" y="26" font-family="Georgia, 'Times New Roman', serif" font-size="22" font-weight="600" letter-spacing="4" fill="#1A1918">K-CART</text>
+</svg>
