@@ -15,19 +15,19 @@ $om->get(State::class)->setAreaCode('adminhtml');
 
 $eavSetup = $om->get(EavSetupFactory::class)->create(['setup' => $om->get(ModuleDataSetupInterface::class)]);
 
-if (!$eavSetup->getAttributeId(Product::ENTITY, 'kcart_secondary_images')) {
+if (!$eavSetup->getAttributeId(Product::ENTITY, 'kcart_color_images')) {
     $eavSetup->addAttribute(
         Product::ENTITY,
-        'kcart_secondary_images',
+        'kcart_color_images',
         [
             'type' => 'text',
-            'label' => 'Secondary Display Images (Model Photos — Restricted from Try-On)',
+            'label' => 'Color to Image Map (JSON)',
             'input' => 'textarea',
             'global' => ScopedAttributeInterface::SCOPE_GLOBAL,
-            'visible' => true,
+            'visible' => false,
             'required' => false,
             'user_defined' => true,
-            'default' => '[]',
+            'default' => '{}',
             'searchable' => false,
             'filterable' => false,
             'visible_on_front' => false,
@@ -35,7 +35,7 @@ if (!$eavSetup->getAttributeId(Product::ENTITY, 'kcart_secondary_images')) {
             'group' => 'General',
         ]
     );
-    echo "Created attribute: kcart_secondary_images\n";
+    echo "Created attribute: kcart_color_images\n";
 } else {
-    echo "Attribute kcart_secondary_images already exists\n";
+    echo "Attribute kcart_color_images already exists\n";
 }

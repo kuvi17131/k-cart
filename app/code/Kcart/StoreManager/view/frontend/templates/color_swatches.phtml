@@ -1,0 +1,122 @@
+<?php
+/** @var \Kcart\StoreManager\Block\Frontend\ProductShowcase $block */
+$colorImages = $block->getColorImageUrls();
+?>
+<script type="application/json" id="kc-color-images-data"><?= json_encode($colorImages, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) ?></script>
+<script>
+(function(){
+  const COLOR_MAP = {
+    'black':'#1A1918','white':'#FFFFFF','ivory':'#F6F1E7','cream':'#F5EFE0','beige':'#D8C8B4',
+    'camel':'#C19A6B','tan':'#C69C6D','khaki':'#B5A67E','navy':'#1F2A44','blue':'#2F5D8A',
+    'sky blue':'#7FB3D5','red':'#A62C2B','crimson':'#991B1B','maroon':'#5C1D24','burgundy':'#63222A',
+    'wine':'#5A1E2B','green':'#2F5D3A','olive':'#5E643B','sage':'#8F9E8B','grey':'#7D7D7D',
+    'gray':'#7D7D7D','charcoal':'#363636','silver':'#C0C0C0','brown':'#6B4423','cognac':'#9A4D2A',
+    'pink':'#E4A6B4','rose':'#C97B84','blush':'#E8C1BA','gold':'#C9A44C','mustard':'#C89B2B',
+    'yellow':'#E0B83E','orange':'#C86428','rust':'#A34A28','purple':'#5D3F6A','lavender':'#B3A1C9',
+    'teal':'#2A6F72','peach':'#EBB69F','coral':'#D96E5D'
+  };
+
+  let colorImgMap = {};
+  try {
+    colorImgMap = JSON.parse(document.getElementById('kc-color-images-data').textContent || '{}');
+  } catch (e) {}
+
+  function resolveHex(label) {
+    const key = (label || '').trim().toLowerCase();
+    return COLOR_MAP[key] || key || '#CFC6B9';
+  }
+
+  function switchProductImageForColor(colorName) {
+    const key = (colorName || '').trim().toLowerCase();
+    const entry = colorImgMap[key];
+    if (!entry || !entry.url) return;
+
+    const targetUrl = entry.url;
+    const baseName = targetUrl.split('/').pop().toLowerCase();
+
+    // Try Fotorama gallery API first (instant smooth slide switch)
+    const fotoramaEl = document.querySelector('.fotorama');
+    if (fotoramaEl && window.jQuery && window.jQuery(fotoramaEl).data('fotorama')) {
+      const fotorama = window.jQuery(fotoramaEl).data('fotorama');
+      const items = fotorama.data || [];
+      const matchIdx = items.findIndex(function(it) {
+        const src = String(it.full || it.img || it.thumb || '').toLowerCase();
+        return src.includes(baseName) || src === targetUrl.toLowerCase();
+      });
+      if (matchIdx !== -1) {
+        fotorama.show(matchIdx);
+        return;
+      }
+    }
+
+    // Fallback: swap active visible stage image directly
+    const activeImg = document.querySelector('.fotorama__stage__frame.fotorama__active img.fotorama__img, .gallery-placeholder img');
+    if (activeImg) {
+      activeImg.src = targetUrl;
+    }
+  }
+
+  function enhanceColorSelects() {
+    document.querySelectorAll('.product-options-wrapper .field').forEach(function(field) {
+      if (field.dataset.kcSwatchInit) return;
+      const labelEl = field.querySelector('label.label span');
+      const selectEl = field.querySelector('select.product-custom-option');
+      if (!labelEl || !selectEl) return;
+      const labelText = labelEl.textContent.trim().toLowerCase();
+      if (labelText !== 'color' && labelText !== 'colour') return;
+
+      field.dataset.kcSwatchInit = '1';
+      field.classList.add('kc-color-field');
+
+      const selectedSpan = document.createElement('span');
+      selectedSpan.className = 'kc-selected-color-name';
+      labelEl.parentNode.appendChild(selectedSpan);
+      selectEl.classList.add('kc-native-color-select');
+
+      const swatchWrap = document.createElement('div');
+      swatchWrap.className = 'kc-color-swatches';
+      swatchWrap.setAttribute('role', 'radiogroup');
+      swatchWrap.setAttribute('aria-label', 'Color');
+
+      const options = Array.from(selectEl.options).filter(o => o.value !== '');
+      options.forEach(function(opt, idx) {
+        const name = opt.textContent.trim();
+        const hex = resolveHex(name);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'kc-swatch-btn';
+        btn.title = name;
+        btn.setAttribute('aria-label', name);
+        btn.setAttribute('data-value', opt.value);
+        btn.style.backgroundColor = hex;
+        if (['#FFFFFF', '#F6F1E7', '#F5EFE0'].indexOf(hex) !== -1) btn.classList.add('is-light');
+
+        btn.addEventListener('click', function() {
+          selectEl.value = opt.value;
+          selectEl.dispatchEvent(new Event('change', { bubbles: true }));
+          swatchWrap.querySelectorAll('.kc-swatch-btn').forEach(b => b.classList.remove('is-selected'));
+          btn.classList.add('is-selected');
+          selectedSpan.textContent = ': ' + name;
+          switchProductImageForColor(name);
+        });
+
+        swatchWrap.appendChild(btn);
+        if (selectEl.value === opt.value || (idx === 0 && !selectEl.value)) {
+          btn.classList.add('is-selected');
+          selectEl.value = opt.value;
+          selectedSpan.textContent = ': ' + name;
+        }
+      });
+
+      selectEl.parentNode.insertBefore(swatchWrap, selectEl);
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', enhanceColorSelects);
+  } else {
+    enhanceColorSelects();
+  }
+  setTimeout(enhanceColorSelects, 450);
+})();
+</script>

@@ -2,14 +2,13 @@
 <page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
       xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
     <body>
-        <referenceContainer name="product.info.main">
-            <block class="Kcart\StoreManager\Block\Frontend\TryonData"
-                   name="kcart.tryon.product.panel"
-                   template="Kcart_StoreManager::tryon_product_panel.phtml"
-                   after="product.info.addtocart"/>
+        <referenceContainer name="before.body.end">
+            <block class="Kcart\StoreManager\Block\Frontend\ProductShowcase"
+                   name="kcart.color.swatches"
+                   template="Kcart_StoreManager::color_swatches.phtml"/>
         </referenceContainer>
         <referenceContainer name="content">
-            <block class="Kcart\StoreManager\Block\Frontend\TryonData"
+            <block class="Kcart\StoreManager\Block\Frontend\ProductShowcase"
                    name="kcart.product.showcase"
                    template="Kcart_StoreManager::product_showcase.phtml"
                    after="product.info.details"/>

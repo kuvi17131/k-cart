@@ -1,17 +1,19 @@
 <?php
-/** @var \Kcart\StoreManager\Block\Frontend\TryonData $block */
+/** @var \Kcart\StoreManager\Block\Frontend\ProductShowcase $block */
 $product = $block->getCurrentProduct();
 if (!$product) {
     return;
 }
 $views = $block->getCurrentProductViews();
 $sizes = $block->getCurrentProductSizes();
+$colors = $block->getCurrentProductColors();
+$garmentType = $block->getCurrentProductGarmentType();
 $desc = trim(strip_tags((string)$product->getDescription()));
 $shortDesc = trim(strip_tags((string)$product->getShortDescription()));
 ?>
 <section class="kc-pdp-showcase">
   <div class="kc-pdp-showcase-head">
-    <span class="kc-eyebrow">Closer Look</span>
+    <span class="kc-eyebrow"><?= $block->escapeHtml($garmentType ?: 'Closer Look') ?></span>
     <h2>Designed in Every Detail</h2>
     <?php if ($shortDesc): ?>
       <p><?= $block->escapeHtml($shortDesc) ?></p>
@@ -20,16 +22,12 @@ $shortDesc = trim(strip_tags((string)$product->getShortDescription()));
 
   <?php if (!empty($views)): ?>
     <div class="kc-pdp-lookbook">
-      <?php $i = 0; foreach ($views as $v): $i++; $isSecondary = ($v['role'] ?? '') === 'secondary'; ?>
-        <article class="kc-pdp-shot <?= $i % 2 === 0 ? 'is-reverse' : '' ?>"
-                 data-kcart-image-role="<?= $isSecondary ? 'secondary' : 'primary' ?>"
-                 <?= $isSecondary ? 'data-tryon-restricted="true"' : '' ?>>
+      <?php $i = 0; foreach ($views as $v): $i++; ?>
+        <article class="kc-pdp-shot <?= $i % 2 === 0 ? 'is-reverse' : '' ?>">
           <div class="kc-pdp-shot-media">
             <img src="<?= $block->escapeUrl($v['url']) ?>"
                  alt="<?= $block->escapeHtmlAttr($product->getName() . ' - ' . $v['label']) ?>"
-                 loading="lazy"
-                 data-kcart-image-role="<?= $isSecondary ? 'secondary' : 'primary' ?>"
-                 <?= $isSecondary ? 'data-tryon-restricted="true"' : '' ?>/>
+                 loading="lazy"/>
           </div>
           <div class="kc-pdp-shot-copy">
             <span class="kc-eyebrow"><?= $block->escapeHtml($v['label']) ?></span>
@@ -37,8 +35,14 @@ $shortDesc = trim(strip_tags((string)$product->getShortDescription()));
             <p><?= $block->escapeHtml($desc ?: $shortDesc ?: 'Tailored with refined proportions, clean stitching, and enduring comfort for everyday wear.') ?></p>
             <div class="kc-pdp-meta-line">
               <span><strong>SKU:</strong> <?= $block->escapeHtml($product->getSku()) ?></span>
+              <?php if ($garmentType): ?>
+                <span><strong>Type:</strong> <?= $block->escapeHtml($garmentType) ?></span>
+              <?php endif; ?>
               <?php if (!empty($sizes)): ?>
                 <span><strong>Sizes:</strong> <?= $block->escapeHtml(implode(' / ', $sizes)) ?></span>
+              <?php endif; ?>
+              <?php if (!empty($colors)): ?>
+                <span><strong>Colors:</strong> <?= $block->escapeHtml(implode(', ', $colors)) ?></span>
               <?php endif; ?>
             </div>
           </div>
@@ -53,8 +57,8 @@ $shortDesc = trim(strip_tags((string)$product->getShortDescription()));
       <p>Crafted from carefully selected fabrics and hardware designed to hold structure and soften naturally with wear.</p>
     </div>
     <div class="kc-pdp-craft-card">
-      <h4>Fit &amp; Sizing</h4>
-      <p>True to size with a relaxed modern drape.<?php if (!empty($sizes)): ?> Available in <strong><?= $block->escapeHtml(implode(', ', $sizes)) ?></strong>.<?php endif; ?></p>
+      <h4>Fit, Sizes &amp; Colors</h4>
+      <p>True to size with a relaxed modern drape.<?php if (!empty($sizes)): ?> Sizes: <strong><?= $block->escapeHtml(implode(', ', $sizes)) ?></strong>.<?php endif; ?><?php if (!empty($colors)): ?> Colors: <strong><?= $block->escapeHtml(implode(', ', $colors)) ?></strong>.<?php endif; ?></p>
     </div>
     <div class="kc-pdp-craft-card">
       <h4>Care &amp; Longevity</h4>

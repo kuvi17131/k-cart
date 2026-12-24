@@ -5,7 +5,9 @@ $categories = $block->getCategories();
 $catMap = [];
 foreach ($categories as $c) { $catMap[$c['id']] = $c['name']; }
 $activeCount = count(array_filter($products, fn($p) => $p['status'] === 1));
-$tryonCount = count(array_filter($products, fn($p) => !empty($p['tryon'])));
+$lowStockCount = count(array_filter($products, fn($p) => $p['qty'] < 10));
+$garmentTypes = $block->getGarmentTypeOptions();
+$presetColors = ['Black','White','Ivory','Beige','Camel','Navy','Blue','Red','Green','Grey','Brown','Pink','Maroon','Gold'];
 ?>
 <style>
 .kcm-wrap{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#1f1d1a;max-width:1400px}
@@ -31,10 +33,9 @@ $tryonCount = count(array_filter($products, fn($p) => !empty($p['tryon'])));
 .kcm-table th,.kcm-table td{padding:10px 14px;border-bottom:1px solid #f0ebe3;text-align:left;vertical-align:middle}
 .kcm-table th{background:#fdfcfb;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#6c665d}
 .kcm-thumb{width:46px;height:60px;object-fit:cover;object-position:center top;border-radius:3px;background:#f2ede6;border:1px solid #e5dfd7;display:block}
-.kcm-badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600;margin-right:4px}
+.kcm-badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600}
 .kcm-badge-on{background:#e7f6ec;color:#067647}
 .kcm-badge-off{background:#f4f0ea;color:#6c665d}
-.kcm-badge-tryon{background:#1a1918;color:#e2c7a8;letter-spacing:.05em}
 .kcm-actions{display:flex;gap:6px;flex-wrap:wrap}
 .kcm-modal-bg{display:none;position:fixed;inset:0;background:rgba(20,18,16,.58);z-index:9999;align-items:center;justify-content:center;padding:20px}
 .kcm-modal-bg.open{display:flex}
@@ -46,23 +47,21 @@ $tryonCount = count(array_filter($products, fn($p) => !empty($p['tryon'])));
 .kcm-field{margin-bottom:14px}
 .kcm-field label{display:block;font-size:12px;font-weight:600;margin-bottom:5px;color:#3f3a34}
 .kcm-field input[type=text],.kcm-field input[type=number],.kcm-field select,.kcm-field textarea{width:100%;padding:8px 10px;border:1px solid #d4cdc2;border-radius:4px;font-size:13px;box-sizing:border-box}
-.kcm-cats{display:flex;flex-wrap:wrap;gap:8px;padding:8px;border:1px solid #e3ded6;border-radius:4px;background:#faf8f5}
-.kcm-cats label{display:inline-flex;align-items:center;gap:5px;font-weight:400;margin:0;font-size:12.5px}
-.kcm-tryon-box{display:flex;align-items:center;gap:10px;padding:12px 14px;background:#faf8f5;border:1px solid #d9cfbf;border-radius:6px;margin-bottom:14px}
-.kcm-tryon-box input{width:18px;height:18px;accent-color:#8b5e3c}
-.kcm-views-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:6px}
-.kcm-view-slot{border:1px dashed #c8bfb2;border-radius:6px;padding:10px;background:#faf8f5;text-align:center}
-.kcm-view-slot strong{display:block;font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px;color:#3f3a34}
-.kcm-view-slot img{width:100%;height:78px;object-fit:cover;object-position:center top;border-radius:4px;margin-bottom:6px;display:none;background:#eae4dc}
-.kcm-view-slot input[type=file]{width:100%;font-size:11px}
-@media(max-width:1080px){.kcm-grid{grid-template-columns:1fr}.kcm-stats{grid-template-columns:repeat(2,1fr)}.kcm-views-grid{grid-template-columns:repeat(2,1fr)}}
+.kcm-cats{display:flex;flex-wrap:wrap;gap:8px;padding:8px 10px;border:1px solid #e3ded6;border-radius:4px;background:#faf8f5}
+.kcm-cats label{display:inline-flex;align-items:center;gap:5px;font-weight:400;margin:0;font-size:12.5px;cursor:pointer}
+.kcm-gallery-existing{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:10px}
+.kcm-gallery-card{border:1px solid #e3ded6;border-radius:4px;padding:5px;background:#faf8f5;text-align:center}
+.kcm-gallery-card img{width:100%;height:70px;object-fit:cover;object-position:center top;border-radius:3px;display:block;margin-bottom:4px}
+.kcm-upload-row{display:flex;align-items:center;gap:8px;margin-bottom:8px;padding:8px;border:1px dashed #d4cdc2;border-radius:4px;background:#faf8f5}
+.kcm-upload-row input[type=file]{flex:1;font-size:12px}
+@media(max-width:1080px){.kcm-grid{grid-template-columns:1fr}.kcm-stats{grid-template-columns:repeat(2,1fr)}.kcm-gallery-existing{grid-template-columns:repeat(3,1fr)}}
 </style>
 
 <div class="kcm-wrap">
   <div class="kcm-head">
     <div>
       <h2>K-Cart Catalog Manager</h2>
-      <p>Manage products, mandatory 4-view photos (Front, Back, Left, Right), categories, and Try-On availability.</p>
+      <p>Add, edit, and manage products, multiple images, sizes, colors, and categories.</p>
     </div>
     <div class="kcm-actions">
       <a href="<?= $block->escapeUrl($block->getStorefrontUrl()) ?>" target="_blank" class="kcm-btn kcm-btn-light">View Storefront &#8599;</a>
@@ -74,8 +73,8 @@ $tryonCount = count(array_filter($products, fn($p) => !empty($p['tryon'])));
   <div class="kcm-stats">
     <div class="kcm-stat"><small>Total Products</small><strong><?= count($products) ?></strong></div>
     <div class="kcm-stat"><small>Active Products</small><strong><?= $activeCount ?></strong></div>
-    <div class="kcm-stat"><small>Try-On Enabled</small><strong><?= $tryonCount ?></strong></div>
     <div class="kcm-stat"><small>Categories</small><strong><?= count($categories) ?></strong></div>
+    <div class="kcm-stat"><small>Low Stock (&lt;10)</small><strong><?= $lowStockCount ?></strong></div>
   </div>
 
   <div class="kcm-grid">
@@ -86,7 +85,7 @@ $tryonCount = count(array_filter($products, fn($p) => !empty($p['tryon'])));
       </div>
       <div style="overflow-x:auto">
         <table class="kcm-table">
-          <thead><tr><th>Image</th><th>Product</th><th>Price</th><th>Qty</th><th>Flags</th><th>Actions</th></tr></thead>
+          <thead><tr><th>Image</th><th>Product</th><th>Price</th><th>Qty</th><th>Status</th><th>Actions</th></tr></thead>
           <tbody>
           <?php foreach ($products as $p): ?>
             <tr>
@@ -103,18 +102,26 @@ $tryonCount = count(array_filter($products, fn($p) => !empty($p['tryon'])));
                 <?php if (!empty($p['category_ids'])): ?>
                   <br/><small style="color:#8b5e3c"><?= $block->escapeHtml(implode(', ', array_filter(array_map(fn($cid) => $catMap[$cid] ?? '', $p['category_ids'])))) ?></small>
                 <?php endif; ?>
+                <?php if (!empty($p['garment_type_label'])): ?><br/><span class="kcm-badge" style="background:#efe8de;color:#6e472b;margin-top:2px;"><?= $block->escapeHtml($p['garment_type_label']) ?></span><?php endif; ?>
+                <?php if (!empty($p['colors'])): ?>
+                  <br/><small style="color:#5f5952">Colors: <?= $block->escapeHtml(implode(', ', $p['colors'])) ?></small>
+                <?php endif; ?>
               </td>
               <td>$<?= number_format($p['price'], 2) ?></td>
               <td><?= (int)$p['qty'] ?></td>
               <td>
-                <span class="kcm-badge <?= $p['status'] === 1 ? 'kcm-badge-on' : 'kcm-badge-off' ?>"><?= $p['status'] === 1 ? 'Active' : 'Disabled' ?></span>
-                <?php if (!empty($p['tryon'])): ?><span class="kcm-badge kcm-badge-tryon">TRY-ON</span><?php endif; ?>
+                <span class="kcm-badge <?= $p['status'] === 1 ? 'kcm-badge-on' : 'kcm-badge-off' ?>">
+                  <?= $p['status'] === 1 ? 'Active' : 'Disabled' ?>
+                </span>
               </td>
               <td>
                 <div class="kcm-actions">
-                  <button type="button" class="kcm-btn kcm-btn-light kcm-btn-sm" onclick='kcmOpenProduct(<?= json_encode($p, JSON_HEX_APOS | JSON_HEX_QUOT) ?>)'>Edit</button>
+                  <button type="button" class="kcm-btn kcm-btn-light kcm-btn-sm"
+                    onclick='kcmOpenProduct(<?= json_encode($p, JSON_HEX_APOS | JSON_HEX_QUOT) ?>)'>Edit</button>
                   <a class="kcm-btn kcm-btn-light kcm-btn-sm" href="<?= $block->escapeUrl($p['native_edit_url']) ?>">Advanced</a>
-                  <a class="kcm-btn kcm-btn-danger kcm-btn-sm" href="<?= $block->escapeUrl($block->getDeleteProductUrl($p['id'])) ?>" onclick="return confirm('Delete this product?')">Delete</a>
+                  <a class="kcm-btn kcm-btn-danger kcm-btn-sm"
+                     href="<?= $block->escapeUrl($block->getDeleteProductUrl($p['id'])) ?>"
+                     onclick="return confirm('Delete this product?')">Delete</a>
                 </div>
               </td>
             </tr>
@@ -153,17 +160,20 @@ $tryonCount = count(array_filter($products, fn($p) => !empty($p['tryon'])));
       <h3 id="kcmProductTitle">Add Product</h3>
       <button type="button" class="kcm-btn kcm-btn-light kcm-btn-sm" onclick="kcmClose('kcmProductModal')">&times;</button>
     </div>
-    <form class="kcm-form" method="post" action="<?= $block->escapeUrl($block->getSaveProductUrl()) ?>" enctype="multipart/form-data" onsubmit="return kcmValidateViews()">
+    <form class="kcm-form" method="post" action="<?= $block->escapeUrl($block->getSaveProductUrl()) ?>" enctype="multipart/form-data">
       <input type="hidden" name="form_key" value="<?= $block->escapeHtmlAttr($block->getFormKey()) ?>"/>
       <input type="hidden" name="product_id" id="kp_id" value=""/>
+
       <div class="kcm-row">
         <div class="kcm-field"><label>Product Name *</label><input type="text" name="name" id="kp_name" required/></div>
         <div class="kcm-field"><label>SKU *</label><input type="text" name="sku" id="kp_sku" required/></div>
       </div>
+
       <div class="kcm-row">
         <div class="kcm-field"><label>Price ($) *</label><input type="number" step="0.01" min="0" name="price" id="kp_price" required/></div>
         <div class="kcm-field"><label>Stock Qty *</label><input type="number" step="1" min="0" name="qty" id="kp_qty" value="25" required/></div>
       </div>
+
       <div class="kcm-row">
         <div class="kcm-field"><label>Status</label>
           <select name="status" id="kp_status"><option value="1">Enabled (Visible)</option><option value="2">Disabled (Hidden)</option></select>
@@ -171,67 +181,54 @@ $tryonCount = count(array_filter($products, fn($p) => !empty($p['tryon'])));
         <div class="kcm-field"><label>Weight (kg)</label><input type="number" step="0.01" min="0" name="weight" id="kp_weight" value="0.5"/></div>
       </div>
 
-      <div class="kcm-tryon-box">
-        <input type="checkbox" id="kp_tryon" name="tryon" value="1"/>
-        <div>
-          <label for="kp_tryon" style="margin:0;cursor:pointer;font-size:13px;font-weight:600">Enable Virtual Try-On (`tryon`)</label>
-          <div style="font-size:11.5px;color:#6c665d">Sets the <code>tryon=1</code> product attribute so your future Try-On widget automatically detects it from the product page.</div>
-        </div>
+      <div class="kcm-field">
+        <label>Garment Type</label>
+        <select name="garment_type" id="kp_garment_type">
+          <option value="">-- Select Type --</option>
+          <?php foreach ($garmentTypes as $gt): ?>
+            <option value="<?= $block->escapeHtmlAttr($gt['value']) ?>"><?= $block->escapeHtml($gt['label']) ?></option>
+          <?php endforeach; ?>
+        </select>
       </div>
 
       <div class="kcm-field">
         <label>Categories</label>
         <div class="kcm-cats">
           <?php foreach ($categories as $c): ?>
-            <label><input type="checkbox" class="kp-cat" data-acc="<?= ($c['id']===10 || $c['parent_id']===10 || stripos($c['name'], 'accessor')!==false) ? '1' : '0' ?>" name="category_ids[]" value="<?= (int)$c['id'] ?>" onchange="kcmUpdateViewReq()"/> <?= $block->escapeHtml($c['name']) ?></label>
+            <label><input type="checkbox" class="kp-cat" name="category_ids[]" value="<?= (int)$c['id'] ?>"/> <?= $block->escapeHtml($c['name']) ?></label>
           <?php endforeach; ?>
         </div>
       </div>
 
       <div class="kcm-field">
-        <label>Available Sizes <span style="font-weight:400;color:#6c665d">(Creates a selectable Size dropdown on the product page)</span></label>
+        <label>Available Sizes <span style="font-weight:400;color:#6c665d">(Selectable dropdown on product page)</span></label>
         <div class="kcm-cats">
-          <?php foreach (["XS","S","M","L","XL","XXL","Free Size"] as $sz): ?>
+          <?php foreach (['XS','S','M','L','XL','XXL','Free Size'] as $sz): ?>
             <label><input type="checkbox" class="kp-size" name="sizes[]" value="<?= $block->escapeHtmlAttr($sz) ?>"/> <?= $block->escapeHtml($sz) ?></label>
           <?php endforeach; ?>
         </div>
       </div>
 
-      <div style="background:#fff7ed;border:1px solid #f2cba0;border-left:4px solid #b45309;border-radius:6px;padding:12px 14px;margin-bottom:12px;font-size:12.5px;color:#5c2d0c;line-height:1.55;">
-        <strong style="display:block;font-size:12.5px;margin-bottom:4px;color:#7c2d12;">&#9888; Important Image Upload Guidelines (Required for Try-On)</strong>
-        <ul style="margin:0;padding-left:18px;">
-          <li><strong>Ghost-mannequin or flat-lay photos ONLY</strong> &mdash; show only the garment/item cleanly.</li>
-          <li><strong>NO human models, NO faces, NO hands or body parts</strong> &mdash; photos with faces cause confusion in the Virtual Try-On widget.</li>
-          <li>Use a clean light/neutral background, centered framing, sharp lighting, and <strong>3:4 portrait ratio</strong> (<code>JPG</code>, <code>PNG</code>, or <code>WebP</code>, recommended 800&times;1067 px or larger).</li>
-          <li><strong>Clothing:</strong> all 4 views (<em>Front, Back, Left, Right</em>) are mandatory. <strong>Accessories:</strong> optional.</li>
-        </ul>
+      <div class="kcm-field">
+        <label>Available Colors <span style="font-weight:400;color:#6c665d">(Select one or more colors, or add custom below)</span></label>
+        <div class="kcm-cats" style="margin-bottom:8px;">
+          <?php foreach ($presetColors as $clr): ?>
+            <label><input type="checkbox" class="kp-color" name="colors[]" value="<?= $block->escapeHtmlAttr($clr) ?>"/> <?= $block->escapeHtml($clr) ?></label>
+          <?php endforeach; ?>
+        </div>
+        <input type="text" name="custom_colors" id="kp_custom_colors" placeholder="Optional custom colors (comma-separated, e.g. Olive, Mustard)"/>
       </div>
 
       <div class="kcm-field">
-        <label>1. PRIMARY Images (Try-On Safe · No Face / No Model) — <span id="kcmViewsReqLabel">All 4 Views Mandatory (Clothing)</span></label>
-        <div class="kcm-views-grid">
-          <div class="kcm-view-slot"><strong>1. Front View *</strong><img id="prev_front" alt=""/><input type="file" name="product_image_front" id="img_front" accept=".jpg,.jpeg,.png,.webp"/></div>
-          <div class="kcm-view-slot"><strong>2. Back View *</strong><img id="prev_back" alt=""/><input type="file" name="product_image_back" id="img_back" accept=".jpg,.jpeg,.png,.webp"/></div>
-          <div class="kcm-view-slot"><strong>3. Left View *</strong><img id="prev_left" alt=""/><input type="file" name="product_image_left" id="img_left" accept=".jpg,.jpeg,.png,.webp"/></div>
-          <div class="kcm-view-slot"><strong>4. Right View *</strong><img id="prev_right" alt=""/><input type="file" name="product_image_right" id="img_right" accept=".jpg,.jpeg,.png,.webp"/></div>
-        </div>
-      </div>
-
-      <div style="background:#f0f6ff;border:1px solid #bfd7f5;border-left:4px solid #1d4ed8;border-radius:6px;padding:12px 14px;margin-bottom:14px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;flex-wrap:wrap;gap:6px;">
-          <strong style="font-size:12.5px;color:#1e3a8a;">2. SECONDARY Images (Optional · Up to 10 · Storefront Display Only)</strong>
-          <span style="font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;background:#1e3a8a;color:#fff;padding:2px 8px;border-radius:999px;">Restricted from Try-On</span>
-        </div>
-        <p style="margin:0 0 8px;font-size:12px;color:#1e40af;line-height:1.5;">
-          Upload lifestyle photos of <strong>models wearing the product (faces allowed)</strong> strictly for storefront display. These images are stored separately and <strong>blocked from the Virtual Try-On widget</strong>.
-        </p>
-        <input type="file" name="secondary_images[]" id="img_secondary" accept=".jpg,.jpeg,.png,.webp" multiple onchange="kcmCheckSecondaryLimit()" style="font-size:12px;margin-bottom:8px;"/>
-        <div id="kcmSecondaryHint" style="font-size:11px;color:#3b82f6;margin-bottom:6px;">0 / 10 selected</div>
-        <div id="kcmSecondaryExisting" style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px;"></div>
+        <label>Product Images <span style="font-weight:400;color:#6c665d">(JPG, PNG, or WebP — upload multiple images)</span></label>
+        <div id="kcmGalleryExisting" class="kcm-gallery-existing"></div>
+        <div id="kcmUploadRows"></div>
+        <button type="button" class="kcm-btn kcm-btn-light kcm-btn-sm" onclick="kcmAddImageInput()">+ Add More Images</button>
       </div>
 
       <div class="kcm-field"><label>Short Description</label><textarea name="short_description" id="kp_short" rows="2"></textarea></div>
       <div class="kcm-field"><label>Full Description</label><textarea name="description" id="kp_desc" rows="3"></textarea></div>
+
       <div class="kcm-actions" style="justify-content:flex-end">
         <button type="button" class="kcm-btn kcm-btn-light" onclick="kcmClose('kcmProductModal')">Cancel</button>
         <button type="submit" class="kcm-btn">Save Product</button>
@@ -271,76 +268,85 @@ $tryonCount = count(array_filter($products, fn($p) => !empty($p['tryon'])));
 </div>
 
 <script>
-let kcmExistingViews = {};
-let kcmExistingSecondaryCount = 0;
-function kcmCheckSecondaryLimit(){
-  const input = document.getElementById("img_secondary");
-  const hint = document.getElementById("kcmSecondaryHint");
-  const kept = document.querySelectorAll(".kcm-rem-sec:not(:checked)").length;
-  const added = input.files ? input.files.length : 0;
-  const total = kept + added;
-  if (total > 10) {
-    alert("Maximum 10 secondary display images allowed. You currently have " + kept + " saved and selected " + added + " new.");
-    input.value = "";
-    hint.textContent = kept + " / 10 saved";
-    return false;
-  }
-  hint.textContent = total + " / 10 (" + kept + " saved, " + added + " new)";
-  return true;
+const KCM_PRESET_COLORS = <?= json_encode($presetColors) ?>;
+
+function kcmClose(id) {
+  document.getElementById(id).classList.remove('open');
 }
-function kcmRenderSecondary(list){
-  const wrap = document.getElementById("kcmSecondaryExisting");
-  wrap.innerHTML = "";
-  kcmExistingSecondaryCount = (list || []).length;
-  (list || []).forEach(item => {
-    const div = document.createElement("div");
-    div.style.cssText = "background:#fff;border:1px solid #cbd5e1;border-radius:4px;padding:4px;text-align:center;";
-    div.innerHTML = "<img src=\""+item.url+"\" style=\"width:100%;height:64px;object-fit:cover;object-position:center top;border-radius:2px;display:block;margin-bottom:3px;\"/>"
-      + "<label style=\"font-size:10px;color:#b42318;display:inline-flex;align-items:center;gap:3px;cursor:pointer;margin:0;\"><input type=\"checkbox\" class=\"kcm-rem-sec\" name=\"remove_secondary[]\" value=\""+item.path+"\" onchange=\"kcmCheckSecondaryLimit()\"/> Remove</label>";
-    wrap.appendChild(div);
+
+function kcmAddImageInput() {
+  const wrap = document.getElementById('kcmUploadRows');
+  const row = document.createElement('div');
+  row.className = 'kcm-upload-row';
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.name = 'product_images[]';
+  input.accept = '.jpg,.jpeg,.png,.webp';
+  input.multiple = true;
+  const rm = document.createElement('button');
+  rm.type = 'button';
+  rm.className = 'kcm-btn kcm-btn-danger kcm-btn-sm';
+  rm.textContent = 'Remove';
+  rm.onclick = function() { row.remove(); };
+  row.appendChild(input);
+  row.appendChild(rm);
+  wrap.appendChild(row);
+}
+
+function kcmRenderGallery(list) {
+  const wrap = document.getElementById('kcmGalleryExisting');
+  wrap.innerHTML = '';
+  (list || []).forEach(function(item) {
+    const card = document.createElement('div');
+    card.className = 'kcm-gallery-card';
+    const img = document.createElement('img');
+    img.src = item.url;
+    img.alt = '';
+    card.appendChild(img);
+    if (item.is_main) {
+      const tag = document.createElement('div');
+      tag.style.cssText = 'font-size:10px;font-weight:600;color:#8b5e3c;margin-bottom:2px;';
+      tag.textContent = 'Main';
+      card.appendChild(tag);
+    }
+    const label = document.createElement('label');
+    label.style.cssText = 'font-size:10.5px;color:#b42318;display:inline-flex;align-items:center;gap:3px;cursor:pointer;margin:0;font-weight:400;';
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.name = 'remove_images[]';
+    cb.value = item.file;
+    label.appendChild(cb);
+    label.appendChild(document.createTextNode('Remove'));
+    const clrSel = document.createElement('select');
+    clrSel.name = 'image_color[' + item.file + ']';
+    clrSel.style.cssText = 'width:100%;font-size:10.5px;padding:2px;margin:3px 0;border:1px solid #d4cdc2;border-radius:3px;';
+    const defOpt = document.createElement('option');
+    defOpt.value = '';
+    defOpt.textContent = 'Color: Any';
+    clrSel.appendChild(defOpt);
+    const activeColors = Array.from(document.querySelectorAll('.kp-color:checked')).map(x => x.value);
+    const customRaw = (document.getElementById('kp_custom_colors').value || '').split(',').map(s => s.trim()).filter(Boolean);
+    const allColors = Array.from(new Set(activeColors.concat(customRaw).concat(KCM_PRESET_COLORS)));
+    allColors.forEach(function(cn) {
+      const o = document.createElement('option');
+      o.value = cn;
+      o.textContent = cn;
+      if (item.color && item.color.toLowerCase() === cn.toLowerCase()) o.selected = true;
+      clrSel.appendChild(o);
+    });
+    card.appendChild(clrSel);
+    card.appendChild(label);
+    wrap.appendChild(card);
   });
-  kcmCheckSecondaryLimit();
 }
-function kcmClose(id){document.getElementById(id).classList.remove('open');}
-function kcmIsAccOnly(){
-  const checked = Array.from(document.querySelectorAll('.kp-cat:checked'));
-  if (checked.length === 0) return false;
-  return checked.every(cb => cb.getAttribute('data-acc') === '1');
-}
-function kcmUpdateViewReq(){
-  const el = document.getElementById('kcmViewsReqLabel');
-  if (!el) return;
-  el.textContent = kcmIsAccOnly() ? 'All 4 Views Optional (Accessories)' : 'All 4 Views Mandatory (Clothing)';
-}
-function kcmValidateViews(){
-  if (!kcmCheckSecondaryLimit()) return false;
-  if (kcmIsAccOnly()) return true;
-  const missing = [];
-  ['front','back','left','right'].forEach(v => {
-    const fileInput = document.getElementById('img_' + v);
-    const hasFile = fileInput.files && fileInput.files.length > 0;
-    const hasExisting = !!(kcmExistingViews && kcmExistingViews[v]);
-    if (!hasFile && !hasExisting) missing.push(v.toUpperCase());
-  });
-  if (missing.length > 0) {
-    alert('All 4 product view images (Front, Back, Left, Right) are mandatory for clothing.\nMissing: ' + missing.join(', '));
-    return false;
-  }
-  return true;
-}
-function kcmOpenProduct(p){
-  document.querySelectorAll('.kp-cat').forEach(cb => cb.checked = false);
-  document.querySelectorAll('.kp-size').forEach(cb => cb.checked = false);
-  ['front','back','left','right'].forEach(v => {
-    document.getElementById('img_' + v).value = '';
-    const prev = document.getElementById('prev_' + v);
-    prev.style.display = 'none';
-    prev.src = '';
-  });
+
+function kcmOpenProduct(p) {
+  document.querySelectorAll('.kp-cat, .kp-size, .kp-color').forEach(function(cb) { cb.checked = false; });
+  document.getElementById('kp_custom_colors').value = '';
+  document.getElementById('kcmUploadRows').innerHTML = '';
+  kcmAddImageInput();
+
   if (p) {
-    kcmExistingViews = p.views || {};
-    document.getElementById("img_secondary").value = "";
-    kcmRenderSecondary(p.secondary_images || []);
     document.getElementById('kcmProductTitle').textContent = 'Edit Product: ' + p.name;
     document.getElementById('kp_id').value = p.id;
     document.getElementById('kp_name').value = p.name;
@@ -349,25 +355,30 @@ function kcmOpenProduct(p){
     document.getElementById('kp_qty').value = p.qty;
     document.getElementById('kp_status').value = p.status;
     document.getElementById('kp_weight').value = p.weight || 0.5;
-    document.getElementById('kp_tryon').checked = !!p.tryon;
+    document.getElementById('kp_garment_type').value = p.garment_type || '';
     document.getElementById('kp_short').value = p.short_description || '';
     document.getElementById('kp_desc').value = p.description || '';
-    (p.sizes || []).forEach(sz => { const sb = document.querySelector('.kp-size[value="'+sz+'"]'); if (sb) sb.checked = true; });
-    (p.category_ids || []).forEach(cid => {
-      const cb = document.querySelector('.kp-cat[value="'+cid+'"]');
+
+    (p.category_ids || []).forEach(function(cid) {
+      const cb = document.querySelector('.kp-cat[value="' + cid + '"]');
       if (cb) cb.checked = true;
     });
-    ['front','back','left','right'].forEach(v => {
-      if (kcmExistingViews[v]) {
-        const prev = document.getElementById('prev_' + v);
-        prev.src = kcmExistingViews[v];
-        prev.style.display = 'block';
+    (p.sizes || []).forEach(function(sz) {
+      const sb = document.querySelector('.kp-size[value="' + sz + '"]');
+      if (sb) sb.checked = true;
+    });
+    const extras = [];
+    (p.colors || []).forEach(function(clr) {
+      if (KCM_PRESET_COLORS.indexOf(clr) !== -1) {
+        const clb = document.querySelector('.kp-color[value="' + clr + '"]');
+        if (clb) clb.checked = true;
+      } else {
+        extras.push(clr);
       }
     });
+    document.getElementById('kp_custom_colors').value = extras.join(', ');
+    kcmRenderGallery(p.gallery || []);
   } else {
-    kcmExistingViews = {};
-    document.getElementById("img_secondary").value = "";
-    kcmRenderSecondary([]);
     document.getElementById('kcmProductTitle').textContent = 'Add New Product';
     document.getElementById('kp_id').value = '';
     document.getElementById('kp_name').value = '';
@@ -376,13 +387,15 @@ function kcmOpenProduct(p){
     document.getElementById('kp_qty').value = 25;
     document.getElementById('kp_status').value = 1;
     document.getElementById('kp_weight').value = 0.5;
-    document.getElementById('kp_tryon').checked = false;
+    document.getElementById('kp_garment_type').value = '';
     document.getElementById('kp_short').value = '';
     document.getElementById('kp_desc').value = '';
+    kcmRenderGallery([]);
   }
-  kcmUpdateViewReq(); document.getElementById('kcmProductModal').classList.add('open');
+  document.getElementById('kcmProductModal').classList.add('open');
 }
-function kcmOpenCat(c){
+
+function kcmOpenCat(c) {
   if (c) {
     document.getElementById('kcmCatTitle').textContent = 'Edit Category: ' + c.name;
     document.getElementById('kc_id').value = c.id;
